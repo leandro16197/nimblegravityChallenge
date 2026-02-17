@@ -1,35 +1,115 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import React, { useState } from "react";
+import JobList from "./components/jobList";
+
+const BASE_URL =
+  "https://botfilter-h5ddh6dye8exb7ha.centralus-01.azurewebsites.net";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [email, setEmail] = useState("");
+  const [candidate, setCandidate] = useState(null);
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const handleSearch = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const candidateRes = await fetch(
+        `${BASE_URL}/api/candidate/get-by-email?email=${email}`
+      );
+
+      if (!candidateRes.ok) {
+        const errData = await candidateRes.json();
+        throw new Error(errData.message || "Error obteniendo candidato");
+      }
+
+      const candidateData = await candidateRes.json();
+      setCandidate(candidateData);
+
+      const jobsRes = await fetch(`${BASE_URL}/api/jobs/get-list`);
+
+      if (!jobsRes.ok) {
+        throw new Error("Error obteniendo posiciones");
+      }
+
+      const jobsData = await jobsRes.json();
+      setJobs(jobsData);
+
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="loading-container">
+        <div className="spinner"></div>
+        <p>Cargando posiciones...</p>
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <div className="loading-container">
+        <p className="error">{error}</p>
+      </div>
+    );
+  }
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
+    <div className="app-container">
+      <h1 className="title">
+        {!candidate ? "Portal de Postulación" : "Vacantes Disponibles"}
+      </h1>
+
+      {!candidate && (
+        <p className="subtitle">
+          Ingresá tu correo electrónico para ver y postularte a las vacantes disponibles.
         </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+      )}
+
+      {!candidate && (
+        <form
+          className="job-card"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSearch();
+          }}
+        >
+          <h3 className="form-title">Ingreso de Candidato</h3>
+
+          <input
+            className="repo-input"
+            type="email"
+            placeholder="Ingresá tu correo electrónico"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+
+          <button
+            className="submit-btn"
+            type="submit"
+          >
+            Buscar Vacantes
+          </button>
+        </form>
+      )}
+
+      {candidate && (
+        <>
+          <p style={{ marginBottom: "20px" }}>
+            Bienvenido/a {candidate.firstName} {candidate.lastName}
+          </p>
+          <JobList jobs={jobs} candidate={candidate} />
+        </>
+      )}
+    </div>
+  );
 }
 
-export default App
+export default App;

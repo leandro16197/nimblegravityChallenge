@@ -43,7 +43,12 @@ const JobItem = ({ job, candidate }) => {
 
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 10000); 
-
+      console.log({
+        uuid: candidate.uuid,
+        jobId: job.id,
+        candidateId: candidate.candidateId,
+        repoUrl: cleanedUrl,
+      });
       const response = await fetch(
         `${BASE_URL}/api/candidate/apply-to-job`,
         {
@@ -51,15 +56,18 @@ const JobItem = ({ job, candidate }) => {
           headers: {
             "Content-Type": "application/json",
           },
-          signal: controller.signal,
           body: JSON.stringify({
             uuid: candidate.uuid,
             jobId: job.id,
             candidateId: candidate.candidateId,
+            applicationId: candidate.applicationId,
             repoUrl: cleanedUrl,
-          }),
+          })
+
         }
       );
+
+
 
       clearTimeout(timeout);
 
@@ -92,7 +100,7 @@ const JobItem = ({ job, candidate }) => {
           data?.message || "No se pudo completar la postulación."
         );
       }
-      
+
       if (!data?.ok) {
         throw new Error("La postulación no pudo completarse.");
       }

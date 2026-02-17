@@ -15,6 +15,7 @@ function App() {
     try {
       setLoading(true);
       setError(null);
+      setCandidate(null);
 
       const candidateRes = await fetch(
         `${BASE_URL}/api/candidate/get-by-email?email=${email}`
@@ -22,7 +23,7 @@ function App() {
 
       if (!candidateRes.ok) {
         const errData = await candidateRes.json();
-        throw new Error(errData.message || "Error obteniendo candidato");
+        throw new Error(errData.message || "Candidato no encontrado");
       }
 
       const candidateData = await candidateRes.json();
@@ -44,22 +45,6 @@ function App() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="loading-container">
-        <div className="spinner"></div>
-        <p>Cargando posiciones...</p>
-      </div>
-    );
-  }
-  if (error) {
-    return (
-      <div className="loading-container">
-        <p className="error">{error}</p>
-      </div>
-    );
-  }
-
   return (
     <div className="app-container">
       <h1 className="title">
@@ -67,37 +52,40 @@ function App() {
       </h1>
 
       {!candidate && (
-        <p className="subtitle">
-          Ingresá tu correo electrónico para ver y postularte a las vacantes disponibles.
-        </p>
-      )}
+        <>
+          <p className="subtitle">
+            Ingresá tu correo electrónico para ver y postularte a las vacantes disponibles.
+          </p>
 
-      {!candidate && (
-        <form
-          className="job-card"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSearch();
-          }}
-        >
-          <h3 className="form-title">Ingreso de Candidato</h3>
-
-          <input
-            className="repo-input"
-            type="email"
-            placeholder="Ingresá tu correo electrónico"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-
-          <button
-            className="submit-btn"
-            type="submit"
+          <form
+            className="job-card"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSearch();
+            }}
           >
-            Buscar Vacantes
-          </button>
-        </form>
+            <h3 className="form-title">Ingreso de Candidato</h3>
+
+            <input
+              className="repo-input"
+              type="email"
+              placeholder="Ingresá tu correo electrónico"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+
+            <button
+              className="submit-btn"
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? "Buscando..." : "Buscar Vacantes"}
+            </button>
+
+            {error && <p className="error" style={{ marginTop: "10px" }}>{error}</p>}
+          </form>
+        </>
       )}
 
       {candidate && (
